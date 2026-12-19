@@ -1,0 +1,16 @@
+Schachuhr als App – Online stellen mit GitHub Pages (kostenlos)
+
+1. Konto auf github.com anlegen, oben rechts "+" > "New repository", Name z. B. "schachuhr", Public.
+2. "uploading an existing file" wählen und ALLE Dateien aus diesem Ordner hochziehen
+   (index.html, manifest.json, sw.js und den Ordner icons). Dann "Commit changes".
+3. Settings > Pages > Source: "Deploy from a branch", Branch "main", Ordner "/ (root)" > Save.
+4. Nach ca. 1 Minute ist die Uhr erreichbar unter:
+   https://DEINNAME.github.io/schachuhr/
+
+Auf dem Handy installieren
+- iPhone (Safari): Link öffnen > Teilen-Symbol > "Zum Home-Bildschirm".
+- Android (Chrome): Link öffnen > Menü (drei Punkte) > "App installieren".
+
+Nach der ersten Installation läuft die Uhr auch ohne Internet.
+Wenn du später etwas an der Uhr änderst: in sw.js die Zahl bei CACHE hochzählen (v1 > v2),
+sonst zeigt das Handy weiter die alte Version.

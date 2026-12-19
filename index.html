@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Schachuhr" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#161616" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <title>Schachuhr</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #161616;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: #f5f4ef;
+    }
+
+    .app-shell {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      background: #161616;
+    }
+
+    /* Top Control Bar */
+    .topbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      background: #1b1b1b;
+      border-bottom: 1px solid #303030;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    body.theater-mode .topbar {
+      display: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      color: #d8d6cf;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e85d1a;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button.ctrl-btn {
+      background: #2c2c2c;
+      color: #f0efe9;
+      border: 1px solid #3f3f3f;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button.ctrl-btn.primary {
+      background: #e85d1a;
+      border-color: #e85d1a;
+      color: #fff;
+    }
+
+    select.preset-select {
+      background: #2c2c2c;
+      color: #f0efe9;
+      border: 1px solid #3f3f3f;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .custom-time {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+    }
+
+    .custom-time.open {
+      display: flex;
+    }
+
+    .custom-time input {
+      width: 40px;
+      background: #181818;
+      color: #fff;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 4px 3px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    button.ctrl-btn.icon {
+      min-width: 34px;
+      padding: 6px 8px;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    /* Main Housing */
+    .clock-housing {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-height: 200px;
+      background: #252525;
+      display: flex;
+      flex-direction: row;
+      gap: 12px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .clock-housing.swapped {
+      flex-direction: row-reverse;
+    }
+
+    @media (orientation: portrait) and (max-width: 720px) {
+      .clock-housing {
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px;
+      }
+      .clock-housing.swapped {
+        flex-direction: column-reverse;
+      }
+    }
+
+    /* Player Pads: White & Black */
+    .player-pad {
+      flex: 1 1 50%;
+      position: relative;
+      border-radius: 16px;
+      border: 3px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+      overflow: hidden;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    /* White Player Pad */
+    .player-pad.white-side {
+      background: #f5f4ef;
+      border-color: #d8d5cc;
+      color: #181818;
+    }
+
+    /* Black Player Pad */
+    .player-pad.black-side {
+      background: #141414;
+      border-color: #2c2c2c;
+      color: #f5f4ef;
+    }
+
+    .player-pad.active {
+      border-color: #e85d1a;
+      box-shadow: 0 0 26px rgba(232, 93, 26, 0.45);
+    }
+
+    .player-pad.flagged {
+      border-color: #d92b2b;
+      box-shadow: 0 0 26px rgba(217, 43, 43, 0.5);
+    }
+
+    /* Rocker Plunger Indicator */
+    .plunger-bar {
+      position: absolute;
+      top: 0;
+      left: 24%;
+      right: 24%;
+      height: 10px;
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+      transition: transform 0.16s ease, background 0.16s ease;
+      z-index: 5;
+    }
+
+    .white-side .plunger-bar {
+      background: #c7c4bb;
+    }
+
+    .black-side .plunger-bar {
+      background: #3c3c3c;
+    }
+
+    .player-pad.active .plunger-bar {
+      transform: translateY(-5px);
+      background: #e85d1a;
+    }
+
+    /* Both clocks rotated 90 degrees clockwise */
+    .clock-oriented {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: min(76vh, 44vw);
+      height: min(86vh, 46vw);
+      padding: 6px 0 8px 0;
+      transform: rotate(90deg);
+    }
+
+    @media (orientation: portrait) and (max-width: 720px) {
+      .clock-oriented {
+        width: min(44vh, 86vw);
+        height: min(45vh, 92vw);
+        padding: 4px 0 4px 0;
+      }
+    }
+
+    /* Analog Dial Container - Larger */
+    .dial-wrapper {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.analog-clock {
+      width: 100%;
+      height: 100%;
+      max-width: 390px;
+      max-height: 390px;
+      display: block;
+    }
+
+    @media (orientation: portrait) and (max-width: 720px) {
+      svg.analog-clock {
+        max-width: 33vh;
+        max-height: 33vh;
+      }
+    }
+
+    /* Digital & Status Footer pushed cleanly to the bottom edge */
+    .player-footer {
+      flex-shrink: 0;
+      margin-top: 14px;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    @media (orientation: portrait) and (max-width: 720px) {
+      .player-footer {
+        margin-top: 10px;
+        gap: 7px;
+      }
+    }
+
+    .white-side .digital-readout {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: 1.55rem;
+      letter-spacing: 0.03em;
+      color: #181818;
+      background: #e6e4dd;
+      padding: 5px 15px;
+      border-radius: 7px;
+      border: 1.5px solid #c5c2b7;
+    }
+
+    .black-side .digital-readout {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: 1.55rem;
+      letter-spacing: 0.03em;
+      color: #f5f4ef;
+      background: #222222;
+      padding: 5px 15px;
+      border-radius: 7px;
+      border: 1.5px solid #404040;
+    }
+
+    /* Floating Exit Theater Mode Button */
+    .floating-fs-btn {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 40;
+      background: rgba(24, 24, 24, 0.85);
+      color: #f5f4ef;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: none;
+    }
+
+    body.theater-mode .floating-fs-btn {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <header class="topbar" id="topbar">
+      <div class="controls-group">
+        <select class="preset-select" id="presetSelect" aria-label="Bedenkzeit">
+          <option value="1,0">1 + 0</option>
+          <option value="3,0">3 + 0</option>
+          <option value="3,2">3 + 2</option>
+          <option value="5,0" selected>5 + 0</option>
+          <option value="5,3">5 + 3</option>
+          <option value="10,0">10 + 0</option>
+          <option value="15,10">15 + 10</option>
+          <option value="90,30">90 + 30</option>
+          <option value="custom">Eigene …</option>
+        </select>
+
+        <span class="custom-time" id="customTime">
+          <input type="number" id="minutesInput" min="1" max="180" value="5" aria-label="Minuten" />
+          <span>+</span>
+          <input type="number" id="incrementInput" min="0" max="120" value="0" aria-label="Sekunden Inkrement" />
+          <button type="button" class="ctrl-btn" id="applyTimeBtn">OK</button>
+        </span>
+
+        <button type="button" class="ctrl-btn primary" id="playBtn">Start</button>
+        <button type="button" class="ctrl-btn icon" id="resetBtn" title="Neustart">↺</button>
+        <button type="button" class="ctrl-btn icon" id="swapBtn" title="Seiten tauschen">⇄</button>
+        <button type="button" class="ctrl-btn icon" id="fullscreenBtn" title="Vollbild">⛶</button>
+      </div>
+    </header>
+
+    <button type="button" class="floating-fs-btn" id="exitTheaterBtn">Menü einblenden</button>
+
+    <main class="clock-housing" id="clockHousing">
+      <!-- Player 0: WHITE -->
+      <div class="player-pad white-side" id="pad0" role="button" tabindex="0">
+        <div class="plunger-bar"></div>
+        <div class="clock-oriented">
+          <div class="dial-wrapper">
+            <svg class="analog-clock" viewBox="0 0 300 300" style="overflow:visible">
+              <circle cx="150" cy="150" r="144" fill="#e2dfd7" stroke="#b8b4aa" stroke-width="3" />
+              <circle cx="150" cy="150" r="134" fill="#ffffff" />
+              <g id="ticks-0"></g>
+              <circle cx="150" cy="195" r="26" fill="none" stroke="#c8c5bc" stroke-width="1" />
+              <g id="subticks-0"></g>
+              <line id="sec-0" x1="150" y1="199" x2="150" y2="171" stroke="#e85d1a" stroke-width="2" stroke-linecap="round" />
+              <line id="hour-0" x1="150" y1="162" x2="150" y2="80" stroke="#181818" stroke-width="6.5" stroke-linecap="round" />
+              <!-- Exact Garde Classic Fall-Blättchen:
+                   Pivot screw positioned just right/above the 11 (approx 11:20 position at x=113, y=54).
+                   Red arm extends from the pivot toward 12 o'clock with a small circular ring/eyelet at its tip (length ~44px).
+                   When resting/cocked on the minute hand (at -85 deg, nearly horizontal across the top from 11 to 12),
+                   the minute hand approaches from 11 toward 12, physically lifts the horizontal red arm upward (-85 deg -> -102 deg),
+                   and once the minute hand passes 12:00, the flag drops by gravity straight down past the 11 (0 deg)! -->
+              <line id="min-0" x1="150" y1="168" x2="150" y2="38" stroke="#181818" stroke-width="4.2" stroke-linecap="round" />
+              <g id="flag-0" transform="translate(79, 16) rotate(0)">
+                <circle cx="0" cy="0" r="7" fill="#cfcbc0" stroke="#a29d90" stroke-width="0.8" />
+                <rect x="-2.5" y="-2" width="5" height="79" rx="2.5" fill="#d92b2b" stroke="#851212" stroke-width="0.7" />
+                <circle cx="0" cy="0" r="3.3" fill="#d4cfc4" stroke="#222" stroke-width="1" />
+                <line x1="-2" y1="-1.4" x2="2" y2="1.4" stroke="#222" stroke-width="0.9" />
+              </g>
+              <circle cx="150" cy="150" r="7" fill="#e85d1a" stroke="#181818" stroke-width="2" />
+            </svg>
+          </div>
+          <div class="player-footer">
+            <span class="digital-readout" id="digital0">05:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player 1: BLACK -->
+      <div class="player-pad black-side" id="pad1" role="button" tabindex="0">
+        <div class="plunger-bar"></div>
+        <div class="clock-oriented">
+          <div class="dial-wrapper">
+            <svg class="analog-clock" viewBox="0 0 300 300" style="overflow:visible">
+              <circle cx="150" cy="150" r="144" fill="#101010" stroke="#3c3c3c" stroke-width="3" />
+              <circle cx="150" cy="150" r="134" fill="#1c1c1c" />
+              <g id="ticks-1"></g>
+              <circle cx="150" cy="195" r="26" fill="none" stroke="#444444" stroke-width="1" />
+              <g id="subticks-1"></g>
+              <line id="sec-1" x1="150" y1="199" x2="150" y2="171" stroke="#e85d1a" stroke-width="2" stroke-linecap="round" />
+              <line id="hour-1" x1="150" y1="162" x2="150" y2="80" stroke="#f5f4ef" stroke-width="6.5" stroke-linecap="round" />
+              <line id="min-1" x1="150" y1="168" x2="150" y2="38" stroke="#f5f4ef" stroke-width="4.2" stroke-linecap="round" />
+              <g id="flag-1" transform="translate(79, 16) rotate(0)">
+                <circle cx="0" cy="0" r="7" fill="#2e2e2e" stroke="#555" stroke-width="0.8" />
+                <rect x="-2.5" y="-2" width="5" height="79" rx="2.5" fill="#e63232" stroke="#ff7a7a" stroke-width="0.7" />
+                <circle cx="0" cy="0" r="3.3" fill="#d0d0d0" stroke="#111" stroke-width="1" />
+                <line x1="-2" y1="-1.4" x2="2" y2="1.4" stroke="#111" stroke-width="0.9" />
+              </g>
+              <circle cx="150" cy="150" r="7" fill="#e85d1a" stroke="#f5f4ef" stroke-width="2" />
+            </svg>
+          </div>
+          <div class="player-footer">
+            <span class="digital-readout" id="digital1">05:00</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var audioCtx = null;
+      function getAudioContext() {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playClickSound() {
+        try {
+          var ctx = getAudioContext();
+          if (!ctx) return;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(280, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(95, ctx.currentTime + 0.045);
+          gain.gain.setValueAtTime(0.28, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.05);
+        } catch (e) {}
+      }
+
+      function playGongSound() {
+        try {
+          var ctx = getAudioContext();
+          if (!ctx) return;
+          var now = ctx.currentTime;
+          var partials = [
+            { freq: 220, gain: 0.42, decay: 2.8 },
+            { freq: 330, gain: 0.24, decay: 2.2 },
+            { freq: 440, gain: 0.18, decay: 1.8 },
+            { freq: 587.3, gain: 0.12, decay: 1.4 },
+            { freq: 880, gain: 0.08, decay: 1.0 }
+          ];
+          for (var i = 0; i < partials.length; i++) {
+            var p = partials[i];
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(p.freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(p.gain, now + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + p.decay);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + p.decay + 0.05);
+          }
+        } catch (e) {}
+      }
+
+      function playFlagTick(strength) {
+        try {
+          var ctx = getAudioContext();
+          if (!ctx) return;
+          var v = Math.max(0.15, Math.min(1, strength / 7));
+          var now = ctx.currentTime;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(2100, now);
+          osc.frequency.exponentialRampToValueAtTime(700, now + 0.03);
+          gain.gain.setValueAtTime(0.16 * v, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.035);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } catch (e) {}
+      }
+
+      var wakeLock = null;
+      function requestWakeLock() {
+        try {
+          if (navigator.wakeLock && !wakeLock) {
+            navigator.wakeLock.request("screen").then(function (l) {
+              wakeLock = l;
+              l.addEventListener("release", function () { wakeLock = null; });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function populateTicks(index) {
+        var ns = "http://www.w3.org/2000/svg";
+        var ticksGroup = document.getElementById("ticks-" + index);
+        var subGroup = document.getElementById("subticks-" + index);
+        var inkColor = index === 0 ? "#181818" : "#f5f4ef";
+        var subInkColor = index === 0 ? "#666666" : "#999999";
+
+        for (var i = 0; i < 60; i++) {
+          var angle = i * 6;
+          var isHour = i % 5 === 0;
+          var r1 = isHour ? 114 : 121;
+          var r2 = 128;
+          var rad = (angle - 90) * Math.PI / 180;
+          var x1 = 150 + r1 * Math.cos(rad);
+          var y1 = 150 + r1 * Math.sin(rad);
+          var x2 = 150 + r2 * Math.cos(rad);
+          var y2 = 150 + r2 * Math.sin(rad);
+
+          var tick = document.createElementNS(ns, "line");
+          tick.setAttribute("x1", x1.toFixed(2));
+          tick.setAttribute("y1", y1.toFixed(2));
+          tick.setAttribute("x2", x2.toFixed(2));
+          tick.setAttribute("y2", y2.toFixed(2));
+          tick.setAttribute("stroke", inkColor);
+          tick.setAttribute("stroke-width", isHour ? "3" : "1.2");
+          ticksGroup.appendChild(tick);
+
+          if (isHour) {
+            var numVal = i === 0 ? 12 : i / 5;
+            var nr = 97;
+            var nx = 150 + nr * Math.cos(rad);
+            var ny = 150 + nr * Math.sin(rad);
+            var text = document.createElementNS(ns, "text");
+            text.setAttribute("x", nx.toFixed(2));
+            text.setAttribute("y", (ny + 6).toFixed(2));
+            text.setAttribute("text-anchor", "middle");
+            text.setAttribute("font-size", "18");
+            text.setAttribute("font-weight", "600");
+            text.setAttribute("fill", inkColor);
+            text.textContent = String(numVal);
+            ticksGroup.appendChild(text);
+          }
+        }
+
+        for (var s = 0; s < 12; s++) {
+          var sRad = (s * 30 - 90) * Math.PI / 180;
+          var sx1 = 150 + 21 * Math.cos(sRad);
+          var sy1 = 195 + 21 * Math.sin(sRad);
+          var sx2 = 150 + 25 * Math.cos(sRad);
+          var sy2 = 195 + 25 * Math.sin(sRad);
+          var sTick = document.createElementNS(ns, "line");
+          sTick.setAttribute("x1", sx1.toFixed(2));
+          sTick.setAttribute("y1", sy1.toFixed(2));
+          sTick.setAttribute("x2", sx2.toFixed(2));
+          sTick.setAttribute("y2", sy2.toFixed(2));
+          sTick.setAttribute("stroke", subInkColor);
+          sTick.setAttribute("stroke-width", "1.2");
+          subGroup.appendChild(sTick);
+        }
+      }
+
+      populateTicks(0);
+      populateTicks(1);
+
+      var baseSeconds = 5 * 60;
+      var incrementSeconds = 0;
+      var remaining = [baseSeconds, baseSeconds];
+      var moves = [0, 0];
+      var activePlayer = null;
+      var flagged = [false, false];
+      var pausedPlayer = null;
+
+      // Fallblättchen-Physik: Winkel in rad, 0 = Blättchen hängt senkrecht nach unten
+      // Aufhängung außerhalb des Zifferblatt-Kreises, oberhalb zwischen 11 und 12.
+      // Das Blättchen hängt senkrecht nach unten; die Spitze des Minutenzeigers schiebt es
+      // nach rechts hoch (fast waagerecht) und gibt es bei 12 frei.
+      var FLAG_PIVOT_X = 79, FLAG_PIVOT_Y = 16;
+      var FLAG_ARM_LEN = 75;       // Drehpunkt -> Armende
+      var HAND_TIP_R = 112;        // Abstand der Minutenzeigerspitze vom Uhrmittelpunkt
+      var FLAG_GRAV = 80;          // g/L: Pendel-Eigenfrequenz ca. 7,9 rad/s
+      var FLAG_DAMP = 1.8;         // Reibung am Drehpunkt
+      var flagTheta = [0, 0];
+      var flagOmega = [0, 0];
+      var flagFalling = [false, false];
+      var flagSettled = [false, false];
+      var flagCrossed = [false, false];
+      var lastFrameMs = null;
+      var lastTimeMs = null;
+
+      var housingEl = document.getElementById("clockHousing");
+      var padEls = [document.getElementById("pad0"), document.getElementById("pad1")];
+      var digitalEls = [document.getElementById("digital0"), document.getElementById("digital1")];
+      var playerNames = ["Weiß", "Schwarz"];
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : String(n);
+      }
+
+      function formatTime(sec) {
+        var clamped = Math.max(0, Math.ceil(sec));
+        var h = Math.floor(clamped / 3600);
+        var m = Math.floor((clamped % 3600) / 60);
+        var s = clamped % 60;
+        if (h > 0) {
+          return h + ":" + pad2(m) + ":" + pad2(s);
+        }
+        return pad2(m) + ":" + pad2(s);
+      }
+
+      // Die Zeigerspitze schiebt das senkrecht hängende Blättchen vor sich her (Kontakt an der
+      // Zeigerspitze, wandert dabei am Arm nach außen). Bis 12 bleibt es in Kontakt.
+      function flagHeldAngleDeg(rem) {
+        var phi = -((Math.max(rem, 0) / 60) % 60) * 6;
+        if (phi < -180) phi += 360;
+        if (phi < -60 || phi > 0.5) return 0;
+        var ph = phi * Math.PI / 180;
+        var dx = (150 + HAND_TIP_R * Math.sin(ph)) - FLAG_PIVOT_X;
+        var dy = (150 - HAND_TIP_R * Math.cos(ph)) - FLAG_PIVOT_Y;
+        if (dx <= 0) return 0;
+        var a = Math.atan2(-dx, dy) * 180 / Math.PI;
+        return Math.max(a, -90);
+      }
+
+      function releaseFlag(i) {
+        flagFalling[i] = true;
+        flagSettled[i] = false;
+        flagCrossed[i] = false;
+        flagTheta[i] = flagHeldAngleDeg(0) * Math.PI / 180; // genau die Lage auf dem Zeiger bei 12
+        flagOmega[i] = 0.3; // winziger Schubs durch den vorbeiziehenden Zeiger
+      }
+
+      // Gedämpftes Pendel: alpha = -g/L * sin(theta) - c * omega
+      function stepFlag(i, dt) {
+        if (!flagFalling[i] || flagSettled[i] || dt <= 0) return false;
+        var steps = Math.max(1, Math.ceil(dt / 0.004));
+        var h = dt / steps;
+        for (var k = 0; k < steps; k++) {
+          var acc = -FLAG_GRAV * Math.sin(flagTheta[i]) - FLAG_DAMP * flagOmega[i];
+          flagOmega[i] += acc * h;
+          var prev = flagTheta[i];
+          flagTheta[i] += flagOmega[i] * h;
+          if (!flagCrossed[i] && prev < 0 && flagTheta[i] >= 0) {
+            flagCrossed[i] = true;
+            playFlagTick(Math.abs(flagOmega[i]));
+          }
+        }
+        if (Math.abs(flagTheta[i]) < 0.003 && Math.abs(flagOmega[i]) < 0.03) {
+          flagTheta[i] = 0;
+          flagOmega[i] = 0;
+          flagSettled[i] = true;
+        }
+        return true;
+      }
+
+      function updateClockVisuals(index) {
+        var rem = remaining[index];
+        var isFlagged = flagged[index];
+
+        var totalMinutes = rem / 60;
+        var minAngle = -(totalMinutes % 60) * 6;
+        var hourAngle = -((totalMinutes / 60) % 12) * 30;
+        var secAngle = -(rem % 60) * 6;
+
+        document.getElementById("min-" + index).setAttribute("transform", "rotate(" + minAngle.toFixed(2) + " 150 150)");
+        document.getElementById("hour-" + index).setAttribute("transform", "rotate(" + hourAngle.toFixed(2) + " 150 150)");
+        document.getElementById("sec-" + index).setAttribute("transform", "rotate(" + secAngle.toFixed(2) + " 150 195)");
+
+        // Garde-Fallblättchen: liegt auf dem Minutenzeiger, wird kurz vor 12 angehoben
+        // und fällt danach als gedämpftes Pendel (schwingt über die Senkrechte, pendelt aus).
+        var flagAngle = flagFalling[index] ? flagTheta[index] * 180 / Math.PI : flagHeldAngleDeg(rem);
+
+        document.getElementById("flag-" + index).setAttribute("transform", "translate(" + FLAG_PIVOT_X + ", " + FLAG_PIVOT_Y + ") rotate(" + flagAngle.toFixed(2) + ")");
+
+        digitalEls[index].textContent = formatTime(rem);
+
+        if (activePlayer === index && !isFlagged) {
+          padEls[index].classList.add("active");
+        } else {
+          padEls[index].classList.remove("active");
+        }
+
+        if (isFlagged) {
+          padEls[index].classList.add("flagged");
+        } else {
+          padEls[index].classList.remove("flagged");
+        }
+      }
+
+      function renderAll() {
+        updateClockVisuals(0);
+        updateClockVisuals(1);
+        var pb = document.getElementById("playBtn");
+        if (pb) pb.textContent = activePlayer !== null ? "Pause" : (pausedPlayer !== null ? "Weiter" : "Start");
+      }
+
+      function frame() {
+        var now = Date.now();
+        var frameDt = lastFrameMs === null ? 0 : Math.min((now - lastFrameMs) / 1000, 0.1);
+        lastFrameMs = now;
+        var needsRender = false;
+
+        if (activePlayer !== null && !flagged[activePlayer] && lastTimeMs !== null) {
+          var dt = (now - lastTimeMs) / 1000;
+          lastTimeMs = now;
+          var p = activePlayer;
+          remaining[p] -= dt;
+          if (remaining[p] <= 0) {
+            remaining[p] = 0;
+            flagged[p] = true;
+            releaseFlag(p);
+            activePlayer = null;
+            playGongSound();
+            try { if (navigator.vibrate) navigator.vibrate([70, 50, 70]); } catch (e) {}
+          }
+          needsRender = true;
+        }
+
+        for (var i = 0; i < 2; i++) {
+          if (stepFlag(i, frameDt)) needsRender = true;
+        }
+
+        if (needsRender) renderAll();
+      }
+      setInterval(frame, 16);
+
+      function handlePadPress(playerIndex) {
+        if (flagged[0] || flagged[1]) return;
+
+        if (activePlayer === null) {
+          playClickSound();
+          if (pausedPlayer !== null) {
+            activePlayer = pausedPlayer;
+            pausedPlayer = null;
+          } else {
+            activePlayer = playerIndex === 0 ? 1 : 0;
+          }
+          lastTimeMs = Date.now();
+          requestWakeLock();
+          renderAll();
+        } else if (activePlayer === playerIndex) {
+          playClickSound();
+          remaining[playerIndex] += incrementSeconds;
+          moves[playerIndex] += 1;
+          activePlayer = playerIndex === 0 ? 1 : 0;
+          lastTimeMs = Date.now();
+          renderAll();
+        }
+      }
+
+      function bindTap(el, fn) {
+        var touched = false;
+        el.addEventListener("touchstart", function (e) {
+          touched = true;
+          e.preventDefault();
+          fn();
+        }, { passive: false });
+        el.addEventListener("click", function () {
+          if (touched) {
+            touched = false;
+            return;
+          }
+          fn();
+        });
+      }
+
+      bindTap(padEls[0], function () { handlePadPress(0); });
+      bindTap(padEls[1], function () { handlePadPress(1); });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+          e.preventDefault();
+          if (activePlayer !== null) {
+            handlePadPress(activePlayer);
+          } else if (!flagged[0] && !flagged[1]) {
+            handlePadPress(1);
+          }
+        }
+      });
+
+      var presetSelect = document.getElementById("presetSelect");
+      var customTime = document.getElementById("customTime");
+      var minInput = document.getElementById("minutesInput");
+      var incInput = document.getElementById("incrementInput");
+
+      function resetClocks() {
+        activePlayer = null;
+        remaining = [baseSeconds, baseSeconds];
+        moves = [0, 0];
+        flagged = [false, false];
+        flagTheta = [0, 0];
+        flagOmega = [0, 0];
+        flagFalling = [false, false];
+        flagSettled = [false, false];
+        flagCrossed = [false, false];
+        pausedPlayer = null;
+        lastTimeMs = null;
+        renderAll();
+      }
+
+      function setTimeControl(mins, inc) {
+        baseSeconds = mins * 60;
+        incrementSeconds = inc;
+        minInput.value = mins;
+        incInput.value = inc;
+        var key = mins + "," + inc, found = false;
+        for (var i = 0; i < presetSelect.options.length; i++) {
+          if (presetSelect.options[i].value === key) found = true;
+        }
+        presetSelect.value = found ? key : "custom";
+        customTime.classList.toggle("open", !found);
+        resetClocks();
+      }
+
+      presetSelect.addEventListener("change", function () {
+        playClickSound();
+        if (presetSelect.value === "custom") {
+          customTime.classList.add("open");
+          return;
+        }
+        customTime.classList.remove("open");
+        var parts = presetSelect.value.split(",");
+        setTimeControl(parseInt(parts[0], 10), parseInt(parts[1], 10));
+      });
+
+      document.getElementById("applyTimeBtn").addEventListener("click", function () {
+        playClickSound();
+        var mins = Math.max(1, Math.min(180, parseInt(minInput.value, 10) || 5));
+        var inc = Math.max(0, Math.min(120, parseInt(incInput.value, 10) || 0));
+        setTimeControl(mins, inc);
+        presetSelect.value = "custom";
+        customTime.classList.add("open");
+      });
+
+      document.getElementById("swapBtn").addEventListener("click", function () {
+        playClickSound();
+        housingEl.classList.toggle("swapped");
+      });
+
+      document.getElementById("playBtn").addEventListener("click", function () {
+        if (flagged[0] || flagged[1]) return;
+        playClickSound();
+        if (activePlayer === null) {
+          activePlayer = pausedPlayer !== null ? pausedPlayer : 0;
+          pausedPlayer = null;
+          lastTimeMs = Date.now();
+          requestWakeLock();
+        } else {
+          pausedPlayer = activePlayer;
+          activePlayer = null;
+        }
+        renderAll();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        playClickSound();
+        resetClocks();
+      });
+
+      document.getElementById("fullscreenBtn").addEventListener("click", function () {
+        document.body.classList.add("theater-mode");
+        try {
+          var el = document.documentElement;
+          if (el.requestFullscreen) el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } catch (err) {}
+      });
+
+      document.getElementById("exitTheaterBtn").addEventListener("click", function () {
+        document.body.classList.remove("theater-mode");
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (err) {}
+      });
+
+      document.addEventListener("fullscreenchange", function () {
+        if (!document.fullscreenElement) {
+          document.body.classList.remove("theater-mode");
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
